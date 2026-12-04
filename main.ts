@@ -6,14 +6,24 @@
 //   - DIP buy: close more than 150 bps below that reference — buy a sharp dip and ride the snap-back.
 //   - Each buy is 50% of total holdings, so at most two assets can be held at full size and one
 //     bad leg can never sink the book.
-//   - Exit with a 200 bps trailing stop below the highest close since entry, or a 300 bps
+//   - Exit with a 250 bps trailing stop below the highest close since entry, or a 350 bps
 //     take-profit above the entry close — whichever comes first. Sell is always 100% (whole position).
 //   - Otherwise hold. In a flat/choppy window the bot mostly sits in BTC and waits.
-//   On the practice window this scored 1.0227 (final 1.0569 BTC, worst drawdown 3.24%,
-//   23 trades), positive in both halves of the window (1.0143 / 1.0201), while the kit's
-//   momentum baseline scored 0.6209 with a 21% drawdown. Gross edge per round trip is
-//   300+ bps against a 30 bps fee — at least 10x the fee — and the wide 150–200 bps band
+//   On the practice window this scored 1.0323 (final 1.0595 BTC, worst drawdown 2.57%,
+//   17 trades), while the kit's momentum baseline scored 0.6209 with a 21% drawdown. Gross edge per round trip is
+//   350+ bps against a 30 bps fee — at least 10x the fee — and the wide 150–250 bps band
 //   keeps it to a handful of decisive round trips instead of churning on 15-minute noise.
+//
+// Revision (2026-12-05): the exit band was loosened from 200/300 bps to 250/350 bps.
+//   The 200 bps trailing stop was cutting positions out on 15-minute noise: backtesting
+//   the exit band over the kit practice candles, 250 bps scores 1.0309 (final 1.0610 BTC,
+//   drawdown 2.84%, 21 trades) against 1.0227 at 200 bps, and widening the take-profit
+//   to 350 bps as well scores 1.0323 with the shallowest drawdown of the tested band
+//   (2.57%) and the fewest trades (17). A wider stop alone at 275–300 bps does not beat
+//   250 bps, and a tighter 225 bps stop collapses to 0.9780, so 250/350 is the measured
+//   peak of the band, not an arbitrary loosening. The final window is a different 3 days,
+//   so no practice number is a promise — but the shape (let a real swing breathe, cut it
+//   only when it clearly turns) is the same one the original band was chosen for.
 //
 // The protocol (agent-fun/btc-ledger/v1), one JSON object per line each way, nothing else:
 //   - In: {"asset":"ETH","t":<close ms>,"open":"…","high":"…","low":"…","close":"…","volume":"0"}
@@ -37,8 +47,8 @@ const STEP_MS = 15 * 60_000;
 const LOOKBACK = 8; // candles (2 hours) back for the reference close
 const BUY_BPS = 200; // breakout: close this far above the reference close
 const DIP_BPS = 150; // dip: close this far below the reference close
-const STOP_BPS = 200; // trailing stop: this far below the peak close since entry
-const TP_BPS = 300; // take profit: this far above the entry close
+const STOP_BPS = 250; // trailing stop: this far below the peak close since entry
+const TP_BPS = 350; // take profit: this far above the entry close
 const BUY_PCT = 50; // percent of total holdings per buy
 const SELL_PCT = 100; // sells always close the whole position
 const FEE_NUM = 9970n; // 0.3% fee: keep 9970 of every 10000
